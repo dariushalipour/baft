@@ -3,3 +3,7 @@ src/**
 tsconfig.json
 node_modules/**
 .vscode-test/**
+**/*.map
+out/**/*.test.js
+vitest.config.ts
+.gitignore
