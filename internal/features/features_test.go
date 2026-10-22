@@ -22,6 +22,7 @@ import (
 	"github.com/dariushalipour/baft/internal/adapter/languages/golang"
 	"github.com/dariushalipour/baft/internal/adapter/languages/jvm"
 	"github.com/dariushalipour/baft/internal/adapter/languages/typescript"
+	"github.com/dariushalipour/baft/internal/adapter/languages/zig"
 	"github.com/dariushalipour/baft/internal/application/service"
 	"github.com/dariushalipour/baft/internal/application/usecase/check"
 	"github.com/dariushalipour/baft/internal/application/usecase/dump"
@@ -249,6 +250,8 @@ func newLanguage(langName string) (port.Language, error) {
 		return &jvm.Language{}, nil
 	case "csharp":
 		return &csharp.Language{}, nil
+	case "zig":
+		return zig.Language{}, nil
 	}
 	return nil, fmt.Errorf("unknown language adapter %q", langName)
 }
@@ -559,6 +562,21 @@ func TestCsharpCheckFeatures(t *testing.T) {
 	}
 	if suite.Run() != 0 {
 		t.Fatal("non-zero status returned, failed to run csharp check feature tests")
+	}
+}
+
+func TestZigCheckFeatures(t *testing.T) {
+	suite := godog.TestSuite{
+		ScenarioInitializer: initializeCheckScenario,
+		Options: &godog.Options{
+			Strict:   true,
+			Format:   "pretty",
+			Paths:    []string{"../adapter/languages/zig/zig.feature"},
+			TestingT: t,
+		},
+	}
+	if suite.Run() != 0 {
+		t.Fatal("non-zero status returned, failed to run zig check feature tests")
 	}
 }
 

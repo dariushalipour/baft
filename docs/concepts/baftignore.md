@@ -14,7 +14,7 @@ Without a way to exclude them, Baft would either:
 - Report their imports as real dependencies (producing false violations).
 - Force developers to work around them in the contract file (polluting the architecture contract with implementation details).
 
-Different ecosystems have different conventions for what to skip. Go uses `vendor/`. TypeScript uses `node_modules/`. Python uses `__pycache__/`. Rust uses `target/`. But these are only the broadest categories. Each project has its own granular needs.
+Different ecosystems have different conventions for what to skip. Go uses `vendor/`. TypeScript uses `node_modules/`. Python uses `__pycache__/`. Rust uses `target/`. Zig uses `zig-out/`. But these are only the broadest categories. Each project has its own granular needs.
 
 ---
 

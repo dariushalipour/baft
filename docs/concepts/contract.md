@@ -99,7 +99,7 @@ Nodes define which files belong to which architectural group.
 | `internal/domain/&ast;&ast;`  | That directory and everything nested beneath it                                                       |
 | `internal/infra/&ast;`        | Files directly in each directory one level under `internal/infra`, but not deeper                     |
 | `internal/infra/&ast;/&ast;&ast;` | The whole subtree under each of those directories                                                 |
-| `src/app.ts`                  | One file. File-shaped globs are TypeScript and Dart only; every other language reports `file-glob-unsupported` |
+| `src/app.ts`                  | One file. File-shaped globs are TypeScript, Dart and Zig only; every other language reports `file-glob-unsupported` |
 
 **Specificity:** When a file matches multiple nodes, the most specific match wins. Specificity is scored by:
 
@@ -279,7 +279,7 @@ The `dump` command generates a contract file from observed imports:
 1. Walks all tracked files in the Capsule.
 2. Parses imports using the language adapter.
 3. Resolves internal targets to capsule-relative paths.
-4. Maps files to nodes based on directory structure (or file structure for TypeScript/Dart).
+4. Maps files to nodes based on directory structure (or file structure for TypeScript/Dart/Zig).
 5. Builds edges from observed import relationships.
 6. Writes or amends the contract file in the Mermaid format.
 
@@ -299,7 +299,7 @@ Additions are named by glob, not by node id. Use `baft dump --dry-run` to see th
 
 **Node granularity:**
 - **C#, Go, Java, Kotlin, Python, Rust:** Dumps prefer bare directory nodes such as `internal/domain`. Use `/**` only when you want one node to own a whole subtree.
-- **TypeScript, Dart:** Root-level dumps start with merged same-directory `/*.*` nodes and retry with file-shaped nodes only when the merged draft creates a cycle. Scoped or bounded-context dumps still keep root files as file-shaped nodes.
+- **TypeScript, Dart, Zig:** Root-level dumps start with merged same-directory `/*.*` nodes and retry with file-shaped nodes only when the merged draft creates a cycle. Scoped or bounded-context dumps still keep root files as file-shaped nodes.
 
 When the cycle is in the code rather than in the node granularity, no draft can avoid it. Dump writes the cyclic draft anyway — it mirrors the imports you have — and warns on stderr that `baft check` will report the cycle.
 
@@ -429,3 +429,4 @@ flowchart TD
 | Java/Kotlin    | `build.gradle.kts`, `build.gradle`, or `pom.xml` directory | All `*.java` and `*.kt` files in source sets |
 | Python         | `pyproject.toml`, `setup.py` directory | All `*.py` files under the package root |
 | C#             | `*.csproj` directory         | All `*.cs` files in the project                |
+| Zig            | `build.zig.zon` (or `build.zig`) directory | All `*.zig` files in the package   |

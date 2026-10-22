@@ -74,7 +74,7 @@ flowchart TD
 - **Custom separator:** `%% config globSeparator "."` lets you write globs with dots instead of slashes (useful for Kotlin/Java/Python). The `%%` wrapper prevents Mermaid preview errors.
 - **Namespace mode:** `%% config namespaceMode "true"` matches imports against the namespace each file declares instead of its path — for C#, Java, and Kotlin, where the `using`/`import` string is a namespace. Nodes are then written as namespaces (`api["MyApp.Api"]`) and claim the whole namespace subtree. Do not combine it with `globSeparator "."`.
 - **Language Support:**
-  - **TypeScript, Dart:** Support both file-shaped and directory-shaped nodes.
+  - **TypeScript, Dart, Zig:** Support both file-shaped and directory-shaped nodes.
   - **Go, C#, Java, Kotlin, Python, Rust:** Support directory-shaped nodes only. Using a file-shaped node (e.g., `handler["path/handler.go"]`) in these languages produces a `file-glob-unsupported` error.
 
 ### Ignoring Files with `.baftignore`

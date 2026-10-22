@@ -12,6 +12,7 @@ import (
 	"github.com/dariushalipour/baft/internal/adapter/languages/python"
 	"github.com/dariushalipour/baft/internal/adapter/languages/rust"
 	"github.com/dariushalipour/baft/internal/adapter/languages/typescript"
+	"github.com/dariushalipour/baft/internal/adapter/languages/zig"
 	"github.com/dariushalipour/baft/internal/adapter/reporters/diagnosticsreporter"
 	"github.com/dariushalipour/baft/internal/adapter/reporters/jsonreporter"
 	"github.com/dariushalipour/baft/internal/adapter/reporters/textreporter"
@@ -19,7 +20,7 @@ import (
 	"github.com/dariushalipour/baft/internal/port"
 )
 
-var languageNames = []string{"go", "csharp", "dart", "jvm", "python", "rust", "typescript"}
+var languageNames = []string{"go", "csharp", "dart", "jvm", "python", "rust", "typescript", "zig"}
 
 func newLanguage(name string) port.Language {
 	switch name {
@@ -37,6 +38,8 @@ func newLanguage(name string) port.Language {
 		return rust.Language{}
 	case "typescript":
 		return &typescript.Language{}
+	case "zig":
+		return zig.Language{}
 	}
 	return nil
 }

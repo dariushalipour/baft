@@ -3,7 +3,7 @@
 Each language module encapsulates everything that is specific to a programming
 language. The core (graph engine, check use case, dump use case) is
 completely language-agnostic — it knows nothing about Go, Dart, TypeScript,
-Kotlin, Python, Rust, Java, or C#. It only knows about a `Language` interface and a `Graph`
+Kotlin, Python, Rust, Java, C#, or Zig. It only knows about a `Language` interface and a `Graph`
 domain.
 
 A language module is a self-contained capsule under
@@ -72,6 +72,7 @@ The format and mechanism are entirely language-specific:
 | Python     | Regex on `import`/`from X import` statements | `"package.module.submodule"`                      |
 | Rust       | Regex on `use`/`mod`/`extern crate`          | `"crate::path::to::item"`                         |
 | C#         | Regex on `using` directives                  | `"MyApp.Domain.Entities"` (namespace), populates `Namespace` field |
+| Zig        | Regex on `@import(...)` anywhere in the file | `"path/to/file.zig"`, `"std"`, `"dep_name"`       |
 
 Go uses the official parser for correctness. The others use carefully
 constructed regex patterns. The output is always a slice of `ImportSpec`
@@ -103,6 +104,7 @@ The resolution semantics are language-specific:
 | Python     | Prefix match against base capsule (dot-separated)           | Convert dots to slashes, prepend source prefix         |
 | Rust       | `crate::` prefix, `super::`/`self::` hops, crate name match | Resolve multi-hop `super::` paths, `crate::` from root |
 | C#         | Prefix match against assembly/capsule name (dot-separated) | Convert dots to slashes, resolve from source root |
+| Zig        | Specifier ends in `.zig`/`.zon` and stays inside the capsule | Resolve relative to the importing file              |
 
 Each language also handles its own special cases:
 
@@ -110,6 +112,7 @@ Each language also handles its own special cases:
 - Rust handles aliased imports (`use X as Y`) and visibility modifiers
 - Dart handles `dart:` built-in imports (always external)
 - JVM resolves across source sets: a `src/main/java` file importing a class under `src/main/kotlin` targets the Kotlin path, and vice versa
+- Zig treats bare module names (`std`, `builtin`, `root`, dependencies, modules wired with `addImport`) as external; Baft does not interpret `build.zig`, so only path imports are tracked
 
 The core receives only the result: a path string and a boolean. It has no
 knowledge of how that path was computed.
@@ -119,7 +122,7 @@ knowledge of how that path was computed.
 ## 5. `SupportsFileGlobs() bool`
 
 Returns `true` if the language's contract file can use file-shaped node
-definitions (e.g. `lib/main.dart` as a node). Only Dart and TypeScript
+definitions (e.g. `lib/main.dart` as a node). Only Dart, TypeScript and Zig
 support this — Go, Java, Kotlin, Python, Rust, and C# only support directory-level nodes.
 
 Directory-level nodes have two distinct meanings:
@@ -157,6 +160,7 @@ Each language adapter implements its own manifest parser:
 | Python     | `pyproject.toml`, `setup.py`                  | common package prefix from source     |
 | Rust       | `Cargo.toml`                                  | `[package] name = ...`                |
 | C#         | `*.csproj`                                    | `<RootNamespace>` or `<AssemblyName>` |
+| Zig        | `build.zig.zon`, `build.zig`                  | `.name = .my_pkg` (else directory name) |
 
 This method is called once during application startup so the discovery service
 knows which files to look for and how to parse them.
@@ -203,6 +207,7 @@ Returns the namespace declaration from a source file's header, or `("", nil)` if
 | Dart       | `("", nil)` — no namespace concept                |
 | Python     | `("", nil)` — no namespace concept                |
 | Rust       | `("", nil)` — no namespace concept                |
+| Zig        | `("", nil)` — no namespace concept                |
 
 ### Namespace Mode
 

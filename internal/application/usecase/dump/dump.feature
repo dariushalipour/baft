@@ -2135,3 +2135,47 @@ Feature: Dump BAFT.md from actual imports
     And Contract at "BAFT.md" is an amendment
     And Contract at "BAFT.md" added 1 nodes and 1 edges
     Then Contract at "BAFT.md" added the edge "src/main/java/com/example/api --> src/main/kotlin/com/example/infra"
+
+  Scenario: Dump derives a Zig contract from relative @import paths
+    Given a fresh workspace at "/Users/jane/shop" with this layout:
+      """tree
+      ├─ build.zig.zon
+      └─ src/
+         ├─ main.zig
+         ├─ app/
+         │  └─ order.zig
+         └─ domain/
+            └─ model.zig
+      """
+    Given file "build.zig.zon" has content '.{ .name = .shop }'
+    Given file "src/main.zig" has content:
+      """zig
+      const std = @import("std");
+      const order = @import("app/order.zig");
+      """
+    Given file "src/app/order.zig" has content:
+      """zig
+      const model = @import("../domain/model.zig");
+      """
+    Given file "src/domain/model.zig" has content "pub const Model = struct {};"
+    Given the dump uses the "zig" language adapter
+    When the dump runs from "/Users/jane/shop"
+    And Contract at "BAFT.md" has 3 nodes and 2 edges
+    And Contract at "BAFT.md" is new
+    Then file "BAFT.md" should be:
+      """config
+      <!-- 🧶 Baft architecture contract: edit nodes and edges to change allowed imports. -->
+      <!-- If Baft is new to you, run `baft manual`. -->
+      <!-- Nodes claim file globs. Arrows allow imports. `:::endophobic` forbids same-node imports. -->
+      <!-- Validate with `baft check`. Refresh generated styling with `baft restyle`. -->
+
+      ```mermaid
+      flowchart TD
+        src_slash_app_slash_order_dot_zig["src/app/order.zig"]
+        src_slash_domain_slash_model_dot_zig["src/domain/model.zig"]
+        src_slash_main_dot_zig["src/main.zig"]
+
+        src_slash_app_slash_order_dot_zig --> src_slash_domain_slash_model_dot_zig
+        src_slash_main_dot_zig --> src_slash_app_slash_order_dot_zig
+      ```
+      """

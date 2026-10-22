@@ -25,6 +25,7 @@ Every major ecosystem has a term for its primary code boundary:
 | Kotlin/Java (Gradle)        | module / project            |
 | Python                      | package / module            |
 | C#/.NET                     | project / assembly          |
+| Zig                         | package / module            |
 
 These terms are not interchangeable. They carry language-specific baggage:
 
@@ -307,3 +308,4 @@ language.
 | Java/Kotlin    | `build.gradle.kts`, `build.gradle`, `pom.xml` | Gradle module / Maven project | Java and Kotlin packages (dot-separated namespaces) |
 | Python         | `pyproject.toml`, `setup.py` | Python package / module | Python packages (dot-separated namespaces) |
 | C#/.NET        | `*.csproj`               | .NET project        | C# namespaces (dot-separated)              |
+| Zig            | `build.zig.zon`, `build.zig` | Zig package     | Zig source files (`@import("file.zig")`)   |

@@ -29,6 +29,7 @@ Every major ecosystem has a term for its build manifest:
 | Kotlin/Java (Gradle)        | build script     |
 | Python                      | pyproject        |
 | C#/.NET                     | project file     |
+| Zig                         | build.zig.zon    |
 
 These terms are not interchangeable. They carry language-specific baggage:
 
@@ -210,3 +211,4 @@ but those terms mean different things in different ecosystems.
 | Dart           | `pubspec.yaml` (`name:` line)                  | Dart package        |
 | Java/Kotlin    | `build.gradle.kts`, `build.gradle`, `pom.xml` (source path common prefix) | Gradle module / Maven project |
 | C#/.NET        | `*.csproj` (`<RootNamespace>` or `<AssemblyName>`) | .NET project |
+| Zig            | `build.zig.zon` (`.name`), else `build.zig` (directory name) | Zig package |

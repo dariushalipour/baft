@@ -48,10 +48,10 @@ This layering is not a convention — it is enforced by Baft itself. The root `B
 2. In `Register`, declare the manifest `Names`, a `ParseFunc` that extracts the capsule identifier, and `BaseIgnoreEntries` for test and generated files.
 3. Register it in `internal/cli/registry.go`: add the name to the `languageNames` default slice and a case to the `newLanguage` switch. Those two together are the registry; `resolveLangs` only dedupes what they return.
 4. Add the name to the language lists in `docs/cli-assets/check-usage.txt`, `docs/cli-assets/dump-usage.txt` and `docs/cli-assets/help-intro.txt`. `TestCLIAssetsListEveryLanguage` fails until you do.
-5. Add `<lang>_test.go` covering `IsScannableFile`, `ParseImports`, `ResolveInternalTarget`, and `GetFileNamespace`, plus a `<lang>.feature` beside it for the end-to-end path. Go, TypeScript and C# have one; Dart, JVM, Python and Rust predate the rule and are still owed theirs.
+5. Add `<lang>_test.go` covering `IsScannableFile`, `ParseImports`, `ResolveInternalTarget`, and `GetFileNamespace`, plus a `<lang>.feature` beside it for the end-to-end path. Go, TypeScript, C# and Zig have one; Dart, JVM, Python and Rust predate the rule and are still owed theirs.
 6. Update the tables in `README.md` and [docs/concepts/language.md](docs/concepts/language.md).
 
-`SupportsFileGlobs` returns `false` unless nodes may name individual files (only TypeScript and Dart do today).
+`SupportsFileGlobs` returns `false` unless nodes may name individual files (only TypeScript, Dart and Zig do today).
 
 ## Contract format
 
