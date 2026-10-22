@@ -13,11 +13,12 @@ class BaftCliTest {
             "/repo/a.go", "/repo/a.tsx", "/repo/a.pyi", "/repo/a.csproj", "/repo/BAFT.md",
             "/repo/go.mod", "/repo/package.json", "/repo/build.gradle.kts",
             "/repo/tsconfig.json", "/repo/tsconfig.build.json", "/repo/.baftignore", "/repo/.gitignore",
+            "/repo/src/main.zig", "/repo/build.zig", "/repo/build.zig.zon",
         )
         for (path in scanned) {
             assertTrue(isScannedByBaft(path), path)
         }
-        for (path in listOf("/repo/CHANGELOG.md", "/repo/README.md", "/repo/a.json", "/repo/NOTBAFT.md")) {
+        for (path in listOf("/repo/CHANGELOG.md", "/repo/README.md", "/repo/a.json", "/repo/NOTBAFT.md", "/repo/notes.zon")) {
             assertFalse(isScannedByBaft(path), path)
         }
     }

@@ -9,7 +9,7 @@ const val BAFT_NOTIFICATION_GROUP_ID = "BAFT"
 // the capsule manifests that delimit them, and the files that decide what is
 // scanned at all. Keep in sync with SCANNED in the VS Code extension.
 private val scannedFile = Regex(
-    """(\.(go|ts|tsx|py|pyi|rs|java|kt|cs|csproj|dart)|[\\/](BAFT\.md|go\.mod|package\.json|pom\.xml|build\.gradle(\.kts)?|Cargo\.toml|pyproject\.toml|setup\.py|pubspec\.yaml|tsconfig[^\\/]*\.json|\.gitignore|\.baftignore))$"""
+    """(\.(go|ts|tsx|py|pyi|rs|java|kt|cs|csproj|dart|zig)|[\\/](BAFT\.md|go\.mod|package\.json|pom\.xml|build\.gradle(\.kts)?|Cargo\.toml|pyproject\.toml|setup\.py|pubspec\.yaml|build\.zig\.zon|tsconfig[^\\/]*\.json|\.gitignore|\.baftignore))$"""
 )
 
 internal fun isScannedByBaft(path: String): Boolean = scannedFile.containsMatchIn(path)

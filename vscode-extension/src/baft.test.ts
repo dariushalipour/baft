@@ -299,10 +299,13 @@ describe("isScanned", () => {
       "/repo/tsconfig.build.json",
       "/repo/.baftignore",
       "/repo/.gitignore",
+      "/repo/src/main.zig",
+      "/repo/build.zig",
+      "/repo/build.zig.zon",
     ]) {
       expect(isScanned(path)).toBe(true);
     }
-    for (const path of ["/repo/CHANGELOG.md", "/repo/README.md", "/repo/a.json", "/repo/NOTBAFT.md"]) {
+    for (const path of ["/repo/CHANGELOG.md", "/repo/README.md", "/repo/a.json", "/repo/NOTBAFT.md", "/repo/notes.zon"]) {
       expect(isScanned(path)).toBe(false);
     }
   });
