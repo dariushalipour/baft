@@ -16,7 +16,7 @@ mkdir -p "$EMBEDDED_VSCODE_DIR" "$EMBEDDED_JETBRAINS_DIR"
 cd "$VSCODE_DIR"
 npm install
 npm run compile
-vsce package
+npm run package
 VSCODE_PACKAGE="$(ls -t baft-*.vsix | head -n 1)"
 mv "$VSCODE_PACKAGE" "$EMBEDDED_VSCODE_PACKAGE"
 

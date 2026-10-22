@@ -70,11 +70,13 @@
     "compile": "tsc -p ./",
     "watch": "tsc -watch -p ./",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "package": "vsce package"
   },
   "devDependencies": {
     "@types/node": "^20.19.41",
     "@types/vscode": "^1.85.0",
+    "@vscode/vsce": "^3.9.2",
     "typescript": "^5.0.0",
     "vitest": "^4.1.7"
   }

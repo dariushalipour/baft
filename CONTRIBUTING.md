@@ -22,8 +22,10 @@ It stops at the first failure and covers, in order: `go fmt ./...` (which rewrit
 Prerequisites:
 
 - Go. `go.mod` declares `go 1.21`, and that floor is not tested anywhere — do not use language or stdlib features newer than 1.21.
-- `staticcheck`: `go install honnef.co/go/tools/cmd/staticcheck@latest`
-- Node and npm for the VS Code extension; a JDK for the Gradle wrapper.
+- Node and npm for the VS Code extension — pinned for mise users by the root `mise.toml`, otherwise any Node 26. `vsce` comes from the extension's devDependencies.
+- A JDK for the Gradle wrapper.
+
+`staticcheck` needs no install: `ci.sh` fetches it with `go run`, so it always matches the active Go toolchain.
 
 Two suites `ci.sh` does not run. Run them by hand when you touch the code they exercise:
 

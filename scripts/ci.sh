@@ -32,7 +32,8 @@ else
 fi
 
 header "staticcheck"
-if staticcheck ./... 2>&1; then
+# Fetched through go run so it always matches the active Go toolchain.
+if go run honnef.co/go/tools/cmd/staticcheck@latest ./... 2>&1; then
     pass "staticcheck"
 else
     fail "staticcheck"
