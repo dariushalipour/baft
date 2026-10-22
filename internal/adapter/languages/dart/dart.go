@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"github.com/dariushalipour/baft/internal/adapter/languages/internal/lineoffsets"
+	"github.com/dariushalipour/baft/internal/adapter/languages/internal/relpath"
 	"github.com/dariushalipour/baft/internal/port"
 )
 
@@ -64,12 +65,7 @@ func (Language) ResolveInternalTarget(_ port.FileSystem, spec port.ImportSpec, c
 		}
 		return path.Join("lib", subPath), true
 	}
-	base := path.Dir(fileRel)
-	full := path.Clean(path.Join(base, spec.Path))
-	if strings.HasPrefix(full, "../") || full == ".." {
-		return "", false
-	}
-	return full, true
+	return relpath.Resolve(fileRel, spec.Path)
 }
 
 func (Language) GetFileNamespace(_ port.FileSystem, _ string) (string, error) { return "", nil }

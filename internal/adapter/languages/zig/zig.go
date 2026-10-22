@@ -2,12 +2,12 @@ package zig
 
 import (
 	"fmt"
-	"path"
 	"path/filepath"
 	"regexp"
 	"strings"
 
 	"github.com/dariushalipour/baft/internal/adapter/languages/internal/lineoffsets"
+	"github.com/dariushalipour/baft/internal/adapter/languages/internal/relpath"
 	"github.com/dariushalipour/baft/internal/port"
 )
 
@@ -74,14 +74,10 @@ func mask(src []byte) ([]byte, map[int]int) {
 
 func (Language) ResolveInternalTarget(_ port.FileSystem, spec port.ImportSpec, _ port.Capsule, fileRel string) (string, bool) {
 	// Bare names are modules wired by the build system, not paths.
-	if path.IsAbs(spec.Path) || !strings.HasSuffix(spec.Path, ".zig") && !strings.HasSuffix(spec.Path, ".zon") {
+	if !strings.HasSuffix(spec.Path, ".zig") && !strings.HasSuffix(spec.Path, ".zon") {
 		return "", false
 	}
-	full := path.Clean(path.Join(path.Dir(fileRel), spec.Path))
-	if strings.HasPrefix(full, "../") || full == ".." {
-		return "", false
-	}
-	return full, true
+	return relpath.Resolve(fileRel, spec.Path)
 }
 
 func (Language) GetFileNamespace(_ port.FileSystem, _ string) (string, error) { return "", nil }

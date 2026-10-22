@@ -10,6 +10,7 @@ import (
 	"sync"
 
 	"github.com/dariushalipour/baft/internal/adapter/languages/internal/lineoffsets"
+	"github.com/dariushalipour/baft/internal/adapter/languages/internal/relpath"
 	"github.com/dariushalipour/baft/internal/port"
 )
 
@@ -159,9 +160,8 @@ func stripJSONC(src []byte) []byte {
 
 func (l *Language) ResolveInternalTarget(fsys port.FileSystem, spec port.ImportSpec, c port.Capsule, fileRel string) (string, bool) {
 	if strings.HasPrefix(spec.Path, ".") {
-		base := path.Dir(fileRel)
-		full := path.Clean(path.Join(base, spec.Path))
-		if strings.HasPrefix(full, "../") || full == ".." {
+		full, ok := relpath.Resolve(fileRel, spec.Path)
+		if !ok {
 			return "", false
 		}
 		return resolveExtension(fsys, full, c.Dir), true
