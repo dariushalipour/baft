@@ -197,7 +197,7 @@ Baft can scan a multilingual repository in one run as long as each capsule has a
 - `namespaceMode` with no file declaring a namespace is now a `namespace-mode-no-namespaces` error instead of a silent fallback to path matching.
 - `-.->` now declares a tolerated edge. The parser used to reject it, so no existing contract changes meaning.
 - `dump` names a new node after the last segment of its glob when that is unique, so regenerated contracts get shorter node ids.
-- The editor plugins are 0.4.0 on protocol 4. Run `baft integrate` again after upgrading the CLI.
+- The editor plugins are 0.4.2 on protocol 4. Run `baft integrate` again after upgrading the CLI.
 
 ## Docs
 

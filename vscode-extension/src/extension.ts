@@ -57,8 +57,13 @@ export function activate(context: vscode.ExtensionContext): void {
         lastError = "";
         return true;
       }
+      // A protocol mismatch is fixed the same way: reinstall the plugin the CLI ships.
       // A CLI older than the `code` field only says it in the message.
-      if (report.code === "version_mismatch" || (!report.code && report.message?.includes("version mismatch"))) {
+      if (
+        report.code === "version_mismatch" ||
+        report.code === "protocol_mismatch" ||
+        (!report.code && report.message?.includes("version mismatch"))
+      ) {
         showVersionMismatch(report);
       } else {
         notifyFailure(report.message || "Baft compatibility check failed");

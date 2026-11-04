@@ -50,15 +50,29 @@ class BaftCompatibilityCheckerTest {
     }
 
     @Test
-    fun `check returns failure for non-version-mismatch incompatibility`() {
+    fun `check treats a protocol mismatch as a reinstallable mismatch`() {
         mockFactory.nextProcess = MockProcessResult(
-            stdout = """{"compatible":false,"code":"protocol_mismatch","message":"Baft plugin protocol mismatch: plugin uses protocol 2, CLI expects protocol 4"}""",
+            stdout = """{"compatible":false,"code":"protocol_mismatch","message":"Baft plugin protocol mismatch: plugin uses protocol 2, CLI expects protocol 4. Run `baft integrate` to reinstall the plugin","expected_version":"0.4.2","plugin_version":"0.3.1"}""",
+            exitValue = 1,
+        )
+
+        val result = assertIs<CompatibilityResult.VersionMismatch>(createChecker().check())
+
+        assertTrue(result.message.contains("protocol mismatch"))
+        assertEquals("0.4.2", result.expectedVersion)
+        assertEquals(1, capturedMismatchMessages.size)
+    }
+
+    @Test
+    fun `check returns failure for non-mismatch incompatibility`() {
+        mockFactory.nextProcess = MockProcessResult(
+            stdout = """{"compatible":false,"code":"unsupported_integration","message":"unsupported integration: emacs"}""",
             exitValue = 1,
         )
 
         val result = assertIs<CompatibilityResult.Failure>(createChecker().check())
 
-        assertTrue(result.message.contains("protocol mismatch"))
+        assertTrue(result.message.contains("unsupported integration"))
         assertEquals(1, capturedFailureMessages.size)
     }
 

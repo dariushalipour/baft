@@ -76,7 +76,8 @@ func VerifyCompatibility(cliVersion, integrationID, pluginVersion string, protoc
 		return report.fail(CodeVersionUnavailable, "Baft CLI could not determine the expected plugin version for "+report.Family+": "+err.Error())
 	}
 	if protocol != protocolVersion {
-		return report.fail(CodeProtocolMismatch, fmt.Sprintf("Baft plugin protocol mismatch: plugin uses protocol %d, CLI expects protocol %d", protocol, protocolVersion))
+		report.ExpectedVersion = expectedVersion
+		return report.fail(CodeProtocolMismatch, fmt.Sprintf("Baft plugin protocol mismatch: plugin uses protocol %d, CLI expects protocol %d. Run `baft integrate` to reinstall the plugin", protocol, protocolVersion))
 	}
 	if pluginVersion != expectedVersion {
 		report.ExpectedVersion = expectedVersion

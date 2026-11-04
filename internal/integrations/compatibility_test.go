@@ -1,11 +1,20 @@
 package integrations
 
-import "testing"
+import (
+	"strings"
+	"testing"
+)
 
 func TestVerifyCompatibilityRejectsProtocolMismatch(t *testing.T) {
 	report := VerifyCompatibility("v0.1.0", "vscode", "0.0.1", protocolVersion-1)
 	if report.Compatible || report.Code != CodeProtocolMismatch {
 		t.Fatalf("expected protocol mismatch report, got %+v", report)
+	}
+	if report.ExpectedVersion == "" {
+		t.Fatalf("expected protocol mismatch report to carry the expected plugin version, got %+v", report)
+	}
+	if !strings.Contains(report.Message, "baft integrate") {
+		t.Fatalf("expected protocol mismatch message to say how to fix it, got %q", report.Message)
 	}
 }
 

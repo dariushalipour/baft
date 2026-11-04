@@ -5,6 +5,7 @@ import com.google.gson.JsonSyntaxException
 import java.io.IOException
 
 const val COMPATIBILITY_VERSION_MISMATCH = "version_mismatch"
+const val COMPATIBILITY_PROTOCOL_MISMATCH = "protocol_mismatch"
 
 data class BaftCompatibilityReport(
     val compatible: Boolean = false,
@@ -114,8 +115,10 @@ class BaftCompatibilityChecker(
 
         return when {
             report?.compatible == true -> CompatibilityResult.success()
+            // A protocol mismatch is fixed the same way: reinstall the plugin the CLI ships.
             // A CLI older than the `code` field only says it in the message.
             report?.code == COMPATIBILITY_VERSION_MISMATCH ||
+                report?.code == COMPATIBILITY_PROTOCOL_MISMATCH ||
                 (report?.code == null && report?.message?.contains("version mismatch") == true) -> CompatibilityResult.versionMismatch(
                 report.message ?: "Baft plugin version mismatch",
                 report.expected_version,

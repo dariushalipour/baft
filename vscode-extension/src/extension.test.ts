@@ -113,6 +113,24 @@ describe("activate", () => {
     expect(runCheck).not.toHaveBeenCalled();
   });
 
+  it("offers Reinstall on a protocol mismatch", async () => {
+    verifyCompatibility.mockResolvedValue({
+      compatible: false,
+      code: "protocol_mismatch",
+      message: "Baft plugin protocol mismatch: plugin uses protocol 3, CLI expects protocol 4. Run `baft integrate` to reinstall the plugin",
+      expected_version: "0.4.2",
+      plugin_version: "0.3.1",
+    });
+
+    await save();
+
+    expect(showErrorMessage).toHaveBeenCalledWith(
+      "Baft plugin version mismatch\nInstalled: 0.3.1, Expected: 0.4.2",
+      "Reinstall",
+    );
+    expect(runCheck).not.toHaveBeenCalled();
+  });
+
   it("reports a repeated failure once and a new one again", async () => {
     verifyCompatibility.mockRejectedValue(new Error("boom"));
     await save();
