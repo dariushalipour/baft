@@ -66,7 +66,7 @@ func TestWalk_ContextCancelledFeederDoesntLeak(t *testing.T) {
 		capsule:        port.Capsule{Dir: capsuleDir},
 		lang:           blkLang,
 		contractDirAbs: capsuleDir,
-		scopeCache:     newScopeCache(fsys, repo),
+		scopeCache:     newScopeCache(fsys, repo, noWitnesses),
 		parseCache:     newParseCache(),
 		contractContext: contractContext{
 			hasRootContract: true,
@@ -208,7 +208,7 @@ func TestWalk_NoDeadlockWhenFilesExceedChannelBuffer(t *testing.T) {
 		capsule:        port.Capsule{Dir: capsuleDir},
 		lang:           golangLang.Language{},
 		contractDirAbs: capsuleDir,
-		scopeCache:     newScopeCache(fsys, &mermaid.MermaidRepository{}),
+		scopeCache:     newScopeCache(fsys, &mermaid.MermaidRepository{}, noWitnesses),
 		parseCache:     newParseCache(),
 		contractContext: contractContext{
 			hasRootContract: true,

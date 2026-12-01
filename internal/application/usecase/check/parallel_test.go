@@ -84,7 +84,7 @@ func TestWalk_CancelMidWalkWithSucceedingWorkers(t *testing.T) {
 		capsule:        port.Capsule{Dir: capsuleDir},
 		lang:           &slowLanguage{unblock: unblock},
 		contractDirAbs: capsuleDir,
-		scopeCache:     newScopeCache(fsys, repo),
+		scopeCache:     newScopeCache(fsys, repo, noWitnesses),
 		parseCache:     newParseCache(),
 		contractContext: contractContext{
 			hasRootContract: true,

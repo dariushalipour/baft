@@ -15,6 +15,8 @@ import (
 // amendContract widens an existing contract so that it allows the imports the
 // code actually has. It returns nil when nothing had to be added.
 func amendContract(cc capsuleCtx, contractPath string, current *graph.Graph, cfg draftConfig) (*AmendDiff, error) {
+	templated := len(current.Templates) > 0
+	current = check.ExpandContract(cc.fsys, cc.lang, contractPath, current)
 	validation := check.ValidateContract(cc.fsys, cc.lang, contractPath, current)
 	if len(validation.Errors) > 0 {
 		return nil, &contractError{
@@ -28,6 +30,9 @@ func amendContract(cc capsuleCtx, contractPath string, current *graph.Graph, cfg
 	updated, diff, err := applyCheckAmendments(cc, contractPath, current, cfg)
 	if err != nil || diff == nil {
 		return nil, err
+	}
+	if templated {
+		return nil, templateAmendError(contractPath, diff)
 	}
 	content := cc.repo.Save(updated, cfg.saveOpts)
 	if err := cc.fsys.WriteFile(contractPath, []byte(content), 0o644); err != nil {
@@ -78,6 +83,24 @@ func applyCheckAmendments(cc capsuleCtx, contractPath string, current *graph.Gra
 	}
 	nameGraphNodes(updated, keySet(current.Nodes))
 	return updated, diff, nil
+}
+
+// templateAmendError refuses an amendment dump cannot write: saving rewrites
+// the contract from its expanded graph, which would replace every template
+// with its instances.
+func templateAmendError(contractPath string, diff *AmendDiff) error {
+	needed := make([]string, 0, len(diff.Nodes)+len(diff.Edges))
+	for _, n := range diff.Nodes {
+		needed = append(needed, "node "+n)
+	}
+	for _, e := range diff.Edges {
+		needed = append(needed, "edge "+e)
+	}
+	return &contractError{
+		contractPath: contractPath,
+		kind:         "template-amend-unsupported",
+		message:      contractPath + " declares template nodes, so dump will not rewrite it; the code needs " + strings.Join(needed, ", "),
+	}
 }
 
 // amendDiff reports what the amendment added, or nil when it added nothing. It

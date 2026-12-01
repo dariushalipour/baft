@@ -58,6 +58,7 @@ func (r *capsuleResult) toPublic(label string) port.CapsuleResult {
 }
 
 type contractContext struct {
+	rootGraph       *graph.Graph
 	rootGraphIndex  *graph.GraphIndex
 	hasRootContract bool
 	contractPathAbs string
@@ -117,7 +118,7 @@ func newCapsuleChecker(
 	nestedCapsuleDirs []string,
 ) *capsuleChecker {
 	contractDirAbs, _ := filepath.Abs(contractDir)
-	return &capsuleChecker{
+	ch := &capsuleChecker{
 		res:               &capsuleResult{graphIndex: ctx.rootGraphIndex},
 		fsys:              fsys,
 		capsule:           capsule,
@@ -126,11 +127,12 @@ func newCapsuleChecker(
 		contractDirAbs:    contractDirAbs,
 		strategyFactory:   NewStrategyFactory(fsys, lang),
 		strategy:          &pathResolutionStrategy{},
-		scopeCache:        newScopeCache(fsys, repo),
 		parseCache:        newParseCache(),
 		nestedCapsuleDirs: nestedCapsuleDirs,
 		contractContext:   ctx,
 	}
+	ch.scopeCache = newScopeCache(fsys, repo, ch.walkedRel)
+	return ch
 }
 
 type capsuleEntry struct {
@@ -300,7 +302,7 @@ func checkCapsule(ctx context.Context, fsys port.FileSystem, capsule port.Capsul
 	if err != nil {
 		return nil, err
 	}
-	if len(ctrCtx.loadErr) > 0 && ctrCtx.rootGraphIndex == nil {
+	if len(ctrCtx.loadErr) > 0 && ctrCtx.rootGraph == nil {
 		return &capsuleResult{errors: ctrCtx.loadErr}, nil
 	}
 	chk := newCapsuleChecker(fsys, capsule, lang, repo, contractDir, ctrCtx, nestedDirs)
@@ -366,7 +368,7 @@ func loadCapsuleContract(fsys port.FileSystem, repo port.GraphRepository, contra
 	if loadErr != nil {
 		ctx.loadErr = makeContractLoadErrors(ctx.contractPathAbs, loadErr)
 	} else {
-		ctx.rootGraphIndex = graph.NewGraphIndex(g)
+		ctx.rootGraph = g
 	}
 	return ctx, nil
 }

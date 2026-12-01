@@ -469,7 +469,30 @@ func (r *MermaidRepository) Load(md string) (*graph.Graph, error) {
 		return nil, &port.ParseError{Msg: "mermaid block declared no nodes"}
 	}
 	g.NormalizeGlobs()
+	if err := registerTemplates(g); err != nil {
+		return nil, err
+	}
 	return g, nil
+}
+
+func registerTemplates(g *graph.Graph) error {
+	for _, id := range g.NodeOrder {
+		t, ok, err := graph.ParseTemplate(g.Nodes[id])
+		if err != nil {
+			return &port.ParseError{Line: g.NodeLines[id], Msg: fmt.Sprintf("node %q: %v", id, err)}
+		}
+		if !ok {
+			continue
+		}
+		if g.NamespaceMode {
+			return &port.ParseError{Line: g.NodeLines[id], Msg: fmt.Sprintf("node %q: template nodes are not supported in namespaceMode", id)}
+		}
+		if g.Templates == nil {
+			g.Templates = map[string]graph.Template{}
+		}
+		g.Templates[id] = t
+	}
+	return nil
 }
 
 func hasAnyPrefix(s string, prefixes ...string) bool {

@@ -22,10 +22,17 @@ type ContractValidationResult struct {
 	HasInvalidGlobError   bool
 }
 
+// ValidateContract validates g as check would: expanded over the files tracked
+// beside contractPath.
 func ValidateContract(fsys port.FileSystem, lang port.Language, contractPath string, g *graph.Graph) ContractValidationResult {
-	return validateContractGraph(contractPath, g, func(cfgPath string) []string {
-		return collectDirKeys(fsys, lang, filepath.Dir(cfgPath))
-	})
+	files := collectDirKeys(fsys, lang, filepath.Dir(contractPath))
+	return validateContractGraph(contractPath, g.Expand(files), func(string) []string { return files })
+}
+
+// ExpandContract expands g's templates over the files tracked beside
+// contractPath, as check does.
+func ExpandContract(fsys port.FileSystem, lang port.Language, contractPath string, g *graph.Graph) *graph.Graph {
+	return g.Expand(collectDirKeys(fsys, lang, filepath.Dir(contractPath)))
 }
 
 // validateContractGraph validates g. witnesses supplies the contract-relative

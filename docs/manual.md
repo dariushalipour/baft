@@ -13,7 +13,7 @@ A contract file is an **executable architecture contract**. It defines which fil
 When modifying code in a Baft-tracked repository, follow these steps to avoid violations:
 
 1. **Identify the Contract:** Find the nearest contract file tracking the file you are editing.
-2. **Map the Source:** Match the source file's path against the node globs in the Mermaid diagram.
+2. **Map the Source:** Match the source file's path against the node globs in the Mermaid diagram. A glob with a `{name}` segment is a template: each folder in that position is its own node.
 3. **Map the Target:** For every internal import, identify which node the target file belongs to.
 4. **Verify the Edge:** The import is allowed ONLY if:
    - The source and target are in the same node (and the node is NOT marked `:::endophobic`).
@@ -76,6 +76,20 @@ flowchart TD
 - **Language Support:**
   - **TypeScript, Dart, Zig:** Support both file-shaped and directory-shaped nodes.
   - **Go, C#, Java, Kotlin, Python, Rust:** Support directory-shaped nodes only. Using a file-shaped node (e.g., `handler["path/handler.go"]`) in these languages produces a `file-glob-unsupported` error.
+
+### Template Nodes
+
+**Syntax:** `adapter["app/adapters/{adapter}/&ast;&ast;"]` — a node glob with one segment written as `{name}`.
+
+A template stands for a family of sibling folders that may each import freely within themselves but never from each other, such as the adapters of a hexagonal app.
+
+- **Expansion:** `check` turns the template into one ordinary node per folder in the capture position that holds a tracked file that the instance glob claims. A new folder is covered without a contract change.
+- **Edges:** written once, at template level. `adapter --> domain` lets every instance import `domain`; `composition --> adapter` lets `composition` import every instance. No edge joins two instances, so a sibling import is `import-not-allowed`. There is no syntax for one instance, and `adapter --> adapter` is refused as a self-edge. If one folder needs an edge of its own, move it out of the family and give it an ordinary node.
+- **Classes:** `:::endophobic` on a template applies to each instance.
+- **Diagnostics** name an instance as `<template> {<capture>=<folder>}`, e.g. `(adapter {adapter=storage}) → app/adapters/email/calls.ts (adapter {adapter=email}) — relation not allowed`.
+- **Every other rule is unchanged**, applied to the expanded nodes: specificity, `no-node`, `node-overlap`, `duplicate-node-glob` and cycles. A file-shaped node such as `app/adapters/storage/&ast;.test.ts` still beats the instance that contains it; a directory node inside an instance's folder is a `node-overlap`.
+- **Limits:** one capture per glob, written as a whole segment, after literal segments only (`contexts/{ctx}/domain/&ast;&ast;` is fine, `&ast;/{x}` is not). Braces that are not a whole segment stay literal. Not available with `namespaceMode`. Malformed templates are `contract-load-error`s.
+- **Tooling:** `restyle` styles a template as the single box it renders as. `dump` will not amend a contract that declares templates, because it rewrites the file from the expanded graph; it reports what the code needs instead.
 
 ### Ignoring Files with `.baftignore`
 

@@ -68,7 +68,7 @@ func TestWalk_ReturnsContextCanceledError(t *testing.T) {
 		capsule:        port.Capsule{Dir: capsuleDir},
 		lang:           lang,
 		contractDirAbs: capsuleDir,
-		scopeCache:     newScopeCache(fsys, repo),
+		scopeCache:     newScopeCache(fsys, repo, noWitnesses),
 		parseCache:     newParseCache(),
 	}).walk(ctx, capsuleDir)
 

@@ -95,6 +95,7 @@ Nodes define which files belong to which architectural group.
 | Glob                          | Claims                                                                                                |
 | ----------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `.`                           | Files directly in the capsule root, and nothing below it                                              |
+| `app/adapters/{adapter}/&ast;&ast;` | One node per folder under `app/adapters` — see [Template nodes](#template-nodes)                |
 | `internal/domain`             | Files directly in that one directory                                                                  |
 | `internal/domain/&ast;&ast;`  | That directory and everything nested beneath it                                                       |
 | `internal/infra/&ast;`        | Files directly in each directory one level under `internal/infra`, but not deeper                     |
@@ -110,6 +111,45 @@ Nodes define which files belong to which architectural group.
 A file-shaped node (e.g., `lib/main.dart`) always wins over a directory-shaped node that contains it.
 
 **Coverage:** Every tracked file must match at least one node. Files that are not covered are reported as `no-node` violations.
+
+---
+
+## Template nodes
+
+A **template node** is a node whose glob names one folder segment as a capture, written `{name}`:
+
+```mermaid
+flowchart TD
+  adapter["app/adapters/{adapter}/&ast;&ast;"]
+  domain["app/domain/&ast;&ast;"]
+  ports["app/ports/&ast;&ast;"]
+  composition["app/composition.ts"]
+
+  adapter --> domain & ports
+  composition --> adapter
+```
+
+It is sugar for a family of sibling folders that each import freely within themselves and never from a sibling. `check` expands it over the tracked files before doing anything else. Every folder in the capture position that holds a file the instance glob claims becomes one ordinary node, with the glob's capture replaced by the folder name. Here `app/adapters/storage/**` and `app/adapters/email/**` become two nodes. After that the contract is an ordinary graph, and every rule above and below applies to it unchanged.
+
+- **Edges** are written only at template level, and each one applies to every instance: `adapter --> domain` is one edge per instance, and `composition --> adapter` lets `composition` import each instance. Nothing joins two instances, so `storage` importing `email` is an `import-not-allowed` violation. No deny rule is involved; no edge permits it.
+- **No instance syntax.** An edge cannot name one instance. A folder that needs an edge its siblings do not have does not belong to the family: move it out and give it an ordinary node. `adapter --> adapter` is refused like any self-edge.
+- **Same-instance imports** are allowed by the normal rule. `:::endophobic` on the template makes each instance endophobic.
+- **Naming.** An instance has no Mermaid id. Diagnostics name it `<template> {<capture>=<folder>}`, for example `adapter {adapter=storage} → adapter {adapter=email}`. Graph counts in `check` output count instances, not templates.
+- **Specificity and overlap** are the ordinary rules on the expanded nodes. A file-shaped node such as `app/adapters/storage/&ast;.test.ts` wins over the `storage` instance. A directory-shaped node that claims files inside an instance folder, such as `app/adapters/storage/wire`, is a `node-overlap` with that instance.
+- **Discovery** uses the files the check walks, including those in nested scopes, which are the same candidates that witness a `node-overlap`. A folder with no tracked file that the instance glob claims is not an instance. A file directly in `app/adapters/` belongs to no instance and needs a node of its own.
+
+**Limits (v1):**
+
+| Allowed                                        | Refused                                             |
+| ---------------------------------------------- | --------------------------------------------------- |
+| One capture per glob                           | `a/{x}/{y}/&ast;&ast;` — two captures                |
+| Capture after literal segments, followed by any glob: `contexts/{ctx}/domain/&ast;&ast;`, `pkgs/{pkg}` | `a/&ast;/{x}` — a wildcard before the capture |
+| Capture names matching `[A-Za-z_][A-Za-z0-9_]*` | `{my-name}`, `{}`                                   |
+| Path mode, with or without `globSeparator`      | `namespaceMode`                                     |
+
+A refused template is a parse error (`contract-load-error`) at the node's line. Braces that do not form a whole segment, such as `pkg{ver}`, stay literal, as before.
+
+**Tooling.** `restyle` keeps the template line verbatim and styles it as the one box Mermaid renders. `dump` refuses to amend a contract that declares templates, because amendment rewrites the file from the expanded graph and would replace each template with its instances. It reports a `template-amend-unsupported` dump error that names the nodes and edges the code needs, and writes nothing. A template contract that already passes is left alone.
 
 ---
 

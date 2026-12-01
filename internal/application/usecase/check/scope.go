@@ -304,6 +304,7 @@ func (ch *capsuleChecker) walk(ctx context.Context, capsuleDir string) error {
 	if err != nil {
 		return err
 	}
+	ch.expandRootContract()
 
 	if len(filesToCheck) == 0 || (!ch.hasRootContract && !ch.scoped) {
 		return nil
@@ -530,7 +531,7 @@ func (ch *capsuleChecker) resolveScope(scopeDir string) (string, *graph.GraphInd
 func (ch *capsuleChecker) validateAll() {
 	if ch.hasRootContract && ch.rootGraphIndex != nil {
 		g := ch.rootGraphIndex.Graph()
-		ch.applyContractValidation(validateContractGraph(ch.contractPathAbs, g, ch.witnessKeys))
+		ch.applyContractValidation(validateContractGraph(ch.contractPathAbs, g, ch.walkedRel))
 		ch.validateLanguageGraph(g, ch.contractPathAbs)
 	}
 	ch.scopeCache.iterate(func(entry *scopeEntry) {
@@ -539,16 +540,27 @@ func (ch *capsuleChecker) validateAll() {
 		}
 		if entry.graphIndex != nil {
 			g := entry.graphIndex.Graph()
-			ch.applyContractValidation(validateContractGraph(entry.contractPath, g, ch.witnessKeys))
+			ch.applyContractValidation(validateContractGraph(entry.contractPath, g, ch.walkedRel))
 			ch.validateLanguageGraph(g, entry.contractPath)
 		}
 	})
 }
 
-// witnessKeys returns every file the walk saw as a path relative to the
-// contract at cfgPath, the candidates for a node-overlap witness. It reuses the
-// walk's own file list, so no extra tree traversal is needed.
-func (ch *capsuleChecker) witnessKeys(cfgPath string) []string {
+// expandRootContract indexes the root contract once the walk has seen every
+// file, since a template's instances are the folders those files sit in.
+func (ch *capsuleChecker) expandRootContract() {
+	if ch.rootGraph == nil {
+		return
+	}
+	ch.rootGraphIndex = graph.NewGraphIndex(ch.rootGraph.Expand(ch.walkedRel(ch.contractPathAbs)))
+	ch.res.graphIndex = ch.rootGraphIndex
+}
+
+// walkedRel returns every file the walk saw as a path relative to the contract
+// at cfgPath: the folders template instances are found in, and the candidates
+// for a node-overlap witness. It reuses the walk's own file list, so no extra
+// tree traversal is needed.
+func (ch *capsuleChecker) walkedRel(cfgPath string) []string {
 	baseDir := filepath.Dir(cfgPath)
 	keys := make([]string, 0, len(ch.walked))
 	for _, abs := range ch.walked {
@@ -587,10 +599,11 @@ func (ch *capsuleChecker) validateLanguageGraph(g *graph.Graph, cfgPath string) 
 }
 
 type scopeCache struct {
-	mu   sync.RWMutex
-	m    map[string]*scopeEntry
-	fsys port.FileSystem
-	repo port.GraphRepository
+	mu       sync.RWMutex
+	m        map[string]*scopeEntry
+	fsys     port.FileSystem
+	repo     port.GraphRepository
+	relPaths func(contractPath string) []string
 }
 
 type scopeEntry struct {
@@ -599,8 +612,10 @@ type scopeEntry struct {
 	loadErr      []port.Violation
 }
 
-func newScopeCache(fsys port.FileSystem, repo port.GraphRepository) *scopeCache {
-	return &scopeCache{m: make(map[string]*scopeEntry), fsys: fsys, repo: repo}
+// newScopeCache loads scoped contracts on demand. relPaths lists the files a
+// contract's templates expand over; it is only called after the walk.
+func newScopeCache(fsys port.FileSystem, repo port.GraphRepository, relPaths func(contractPath string) []string) *scopeCache {
+	return &scopeCache{m: make(map[string]*scopeEntry), fsys: fsys, repo: repo, relPaths: relPaths}
 }
 
 func (sc *scopeCache) load(scopeDir string) (*scopeEntry, error) {
@@ -621,7 +636,7 @@ func (sc *scopeCache) load(scopeDir string) (*scopeEntry, error) {
 		if loadErr != nil {
 			e.loadErr = makeContractLoadErrors(contractPath, loadErr)
 		} else {
-			e.graphIndex = graph.NewGraphIndex(g)
+			e.graphIndex = graph.NewGraphIndex(g.Expand(sc.relPaths(contractPath)))
 		}
 	}
 

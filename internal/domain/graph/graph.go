@@ -46,6 +46,11 @@ type Graph struct {
 	// toward it without failing the check.
 	Tolerated map[string]bool
 
+	// Templates holds the nodes whose glob has a named capture, keyed by node
+	// ID. Their globs match no file: Expand replaces them with one node per
+	// matching folder, and only the expanded graph is checked.
+	Templates map[string]Template
+
 	// GlobSeparator, when non-empty, indicates the character used as path separator
 	// in node glob patterns (e.g. "." for Kotlin/Java style). Patterns are normalized
 	// to slash-based internally, but the original form is preserved in NodeDisplays.
@@ -148,9 +153,9 @@ func normalizeGlobSeparator(pattern, sep string) string {
 	i := 0
 	for i < len(pattern) {
 		if strings.HasPrefix(pattern[i:], sep) {
-			beforeOk := i > 0 && isSegmentChar(pattern[i-1])
+			beforeOk := i > 0 && (isSegmentChar(pattern[i-1]) || pattern[i-1] == '}')
 			afterIdx := i + len(sep)
-			afterOk := afterIdx < len(pattern) && (isSegmentChar(pattern[afterIdx]) || pattern[afterIdx] == '*')
+			afterOk := afterIdx < len(pattern) && (isSegmentChar(pattern[afterIdx]) || pattern[afterIdx] == '*' || pattern[afterIdx] == '{')
 			if beforeOk && afterOk {
 				result.WriteByte('/')
 			} else {

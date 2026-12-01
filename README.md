@@ -152,6 +152,7 @@ Nested capsules are supported. A child directory with its own contract file is t
 ## Contract Model
 
 - **Node:** `nodeId["path/to/dir"]` claims files directly in that directory; `nodeId["path/to/dir/&ast;&ast;"]` claims a whole subtree
+- **Template node:** `adapter["app/adapters/{adapter}/&ast;&ast;"]` is one node per folder, so each adapter imports freely within itself and never a sibling; its edges apply to every instance. See [contract.md](docs/concepts/contract.md#template-nodes)
 - **Edge:** `A --> B` means files in `A` may import files in `B`
 - **Tolerated edge:** `A -.-> B` allows the import but reports it as a warning, so a legacy repo can declare its target architecture and ratchet toward it without failing CI
 - **Self-imports:** allowed by default
