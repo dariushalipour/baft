@@ -125,6 +125,7 @@ func (g *Graph) Expand(paths []string) *Graph {
 		NodeLines:     make(map[string]int, len(g.NodeLines)),
 		EdgeLines:     make(map[string]int, len(g.EdgeLines)),
 		Tolerated:     map[string]bool{},
+		InstanceOf:    map[string]string{},
 		GlobSeparator: g.GlobSeparator,
 		NamespaceMode: g.NamespaceMode,
 	}
@@ -135,6 +136,7 @@ func (g *Graph) Expand(paths []string) *Graph {
 			if isTemplate {
 				glob = t.Instantiate(instances[id][i])
 				display = glob
+				out.InstanceOf[nid] = id
 			}
 			out.Nodes[nid] = glob
 			out.NodeDisplays[nid] = display

@@ -35,6 +35,13 @@ func ExpandContract(fsys port.FileSystem, lang port.Language, contractPath strin
 	return g.Expand(collectDirKeys(fsys, lang, filepath.Dir(contractPath)))
 }
 
+// Cycles returns every distinct cycle in g as check would report it: tolerated
+// edges do not count.
+func Cycles(g *graph.Graph) [][]string {
+	_, cycles := cycleErrors(g, "")
+	return cycles
+}
+
 // validateContractGraph validates g. witnesses supplies the contract-relative
 // file paths used to witness node overlaps; it is only called when a candidate
 // overlapping pair exists.

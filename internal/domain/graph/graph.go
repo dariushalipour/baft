@@ -51,6 +51,10 @@ type Graph struct {
 	// matching folder, and only the expanded graph is checked.
 	Templates map[string]Template
 
+	// InstanceOf maps every node Expand made from a template to that
+	// template's node ID. It is nil on a graph that was not expanded.
+	InstanceOf map[string]string
+
 	// GlobSeparator, when non-empty, indicates the character used as path separator
 	// in node glob patterns (e.g. "." for Kotlin/Java style). Patterns are normalized
 	// to slash-based internally, but the original form is preserved in NodeDisplays.

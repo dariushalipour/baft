@@ -14,10 +14,8 @@ import (
 
 // amendContract widens an existing contract so that it allows the imports the
 // code actually has. It returns nil when nothing had to be added.
-func amendContract(cc capsuleCtx, contractPath string, current *graph.Graph, cfg draftConfig) (*AmendDiff, error) {
-	templated := len(current.Templates) > 0
-	current = check.ExpandContract(cc.fsys, cc.lang, contractPath, current)
-	validation := check.ValidateContract(cc.fsys, cc.lang, contractPath, current)
+func amendContract(cc capsuleCtx, contractPath string, declared *graph.Graph, cfg draftConfig) (*AmendDiff, error) {
+	validation := check.ValidateContract(cc.fsys, cc.lang, contractPath, declared)
 	if len(validation.Errors) > 0 {
 		return nil, &contractError{
 			contractPath: contractPath,
@@ -27,12 +25,9 @@ func amendContract(cc capsuleCtx, contractPath string, current *graph.Graph, cfg
 		}
 	}
 
-	updated, diff, err := applyCheckAmendments(cc, contractPath, current, cfg)
+	updated, diff, err := applyCheckAmendments(cc, contractPath, declared, cfg)
 	if err != nil || diff == nil {
 		return nil, err
-	}
-	if templated {
-		return nil, templateAmendError(contractPath, diff)
 	}
 	content := cc.repo.Save(updated, cfg.saveOpts)
 	if err := cc.fsys.WriteFile(contractPath, []byte(content), 0o644); err != nil {
@@ -41,15 +36,21 @@ func amendContract(cc capsuleCtx, contractPath string, current *graph.Graph, cfg
 	return diff, nil
 }
 
-func applyCheckAmendments(cc capsuleCtx, contractPath string, current *graph.Graph, cfg draftConfig) (*graph.Graph, *AmendDiff, error) {
+func applyCheckAmendments(cc capsuleCtx, contractPath string, declared *graph.Graph, cfg draftConfig) (*graph.Graph, *AmendDiff, error) {
 	res, err := check.RunCapsule(cc.fsys, cc.rootDir, cc.capsule, cc.lang, cc.repo, cc.nestedDirs)
 	if err != nil || res == nil || len(res.Violations) == 0 {
 		return nil, nil, err
 	}
 
+	// check reports against the expanded contract, so violations are resolved
+	// against it too. Template ids stay reserved so no new node can take one.
+	expanded := check.ExpandContract(cc.fsys, cc.lang, contractPath, declared)
 	contractDir := filepath.Dir(contractPath)
-	nodes := cloneNodes(current.Nodes)
-	edges := cloneEdges(current.Edges)
+	nodes := cloneNodes(expanded.Nodes)
+	for id := range declared.Templates {
+		nodes[id] = declared.Nodes[id]
+	}
+	edges := cloneEdges(expanded.Edges)
 
 	for _, violation := range res.Violations {
 		switch violation.Rule {
@@ -63,17 +64,31 @@ func applyCheckAmendments(cc capsuleCtx, contractPath string, current *graph.Gra
 		}
 	}
 
-	diff := amendDiff(current, nodes, edges)
+	if len(declared.Templates) > 0 {
+		perInstance := graph.NewGraph(nodes, edges, nil, nil)
+		perInstance.Tolerated = expanded.Tolerated
+		var siblings []string
+		nodes, edges, siblings = foldInstances(declared, expanded, nodes, edges)
+		if len(siblings) > 0 {
+			return nil, nil, templateAmendError(contractPath, "the code needs "+strings.Join(siblings, ", ")+
+				", but no edge can join two instances of one template node; remove the import, or move a folder out of the family and give it its own node")
+		}
+		if err := familyCycleError(contractPath, declared, perInstance, nodes, edges); err != nil {
+			return nil, nil, err
+		}
+	}
+
+	diff := amendDiff(declared, nodes, edges)
 	if diff == nil {
 		return nil, nil, nil
 	}
 
-	updated := graph.NewGraph(nodes, edges, appendOrder(current.NodeOrder, nodeKeys(nodes)), appendOrder(current.EdgeOrder, edgeKeys(edges)))
-	updated.NodeDisplays = cloneNodes(current.NodeDisplays)
-	updated.NamespaceMode = current.NamespaceMode
-	updated.GlobSeparator = current.GlobSeparator
-	updated.Classes = cloneClasses(current.Classes)
-	updated.Tolerated = current.Tolerated
+	updated := graph.NewGraph(nodes, edges, appendOrder(declared.NodeOrder, nodeKeys(nodes)), appendOrder(declared.EdgeOrder, edgeKeys(edges)))
+	updated.NodeDisplays = cloneNodes(declared.NodeDisplays)
+	updated.NamespaceMode = declared.NamespaceMode
+	updated.GlobSeparator = declared.GlobSeparator
+	updated.Classes = cloneClasses(declared.Classes)
+	updated.Tolerated = declared.Tolerated
 	if !cc.lang.SupportsFileGlobs() {
 		for id, glob := range updated.Nodes {
 			if _, ok := updated.NodeDisplays[id]; !ok {
@@ -81,26 +96,71 @@ func applyCheckAmendments(cc capsuleCtx, contractPath string, current *graph.Gra
 			}
 		}
 	}
-	nameGraphNodes(updated, keySet(current.Nodes))
+	nameGraphNodes(updated, keySet(declared.Nodes))
 	return updated, diff, nil
 }
 
-// templateAmendError refuses an amendment dump cannot write: saving rewrites
-// the contract from its expanded graph, which would replace every template
-// with its instances.
-func templateAmendError(contractPath string, diff *AmendDiff) error {
-	needed := make([]string, 0, len(diff.Nodes)+len(diff.Edges))
-	for _, n := range diff.Nodes {
-		needed = append(needed, "node "+n)
+// foldInstances restates an amendment worked out on the expanded contract in
+// terms of the contract as declared. A contract cannot name one instance, so
+// whatever an instance needs is granted to its whole family: its edges move to
+// its template. An edge between two instances of one template has no such
+// form, since it would be the template's self-edge; those are returned in
+// siblings, named by glob.
+func foldInstances(declared, expanded *graph.Graph, nodes map[string]string, edges map[string]map[string]bool) (map[string]string, map[string]map[string]bool, []string) {
+	fold := func(id string) string {
+		if template, ok := expanded.InstanceOf[id]; ok {
+			return template
+		}
+		return id
 	}
-	for _, e := range diff.Edges {
-		needed = append(needed, "edge "+e)
+	foldedNodes := make(map[string]string, len(nodes))
+	for id, glob := range nodes {
+		if fold(id) == id {
+			foldedNodes[id] = glob
+		}
 	}
-	return &contractError{
-		contractPath: contractPath,
-		kind:         "template-amend-unsupported",
-		message:      contractPath + " declares template nodes, so dump will not rewrite it; the code needs " + strings.Join(needed, ", "),
+	// A template without instances has no expanded edges to fold back.
+	foldedEdges := cloneEdges(declared.Edges)
+	var siblings []string
+	for src, dsts := range edges {
+		for dst := range dsts {
+			s, d := fold(src), fold(dst)
+			if s == d {
+				siblings = append(siblings, nodes[src]+" --> "+nodes[dst])
+				continue
+			}
+			if foldedEdges[s] == nil {
+				foldedEdges[s] = map[string]bool{}
+			}
+			foldedEdges[s][d] = true
+		}
 	}
+	sort.Strings(siblings)
+	return foldedNodes, foldedEdges, siblings
+}
+
+// familyCycleError refuses an amendment that is acyclic folder by folder but
+// cyclic once each edge applies to a whole family: one instance imports a node
+// that imports another instance.
+func familyCycleError(contractPath string, declared, perInstance *graph.Graph, nodes map[string]string, edges map[string]map[string]bool) error {
+	folded := graph.NewGraph(nodes, edges, nil, nil)
+	folded.Tolerated = declared.Tolerated
+	cycles := check.Cycles(folded)
+	if len(cycles) == 0 || len(check.Cycles(perInstance)) > 0 {
+		return nil
+	}
+	globs := make([]string, len(cycles[0]))
+	for i, id := range cycles[0] {
+		globs[i] = nodes[id]
+	}
+	return templateAmendError(contractPath, "an edge of a template node applies to every instance, and the edges the code needs would then form a cycle: "+
+		strings.Join(globs, " → ")+"; move the folder that differs out of the family and give it its own node")
+}
+
+// templateAmendError reports an amendment no template contract can express.
+// Nothing is written.
+func templateAmendError(contractPath, message string) error {
+	return &contractError{contractPath: contractPath, kind: "template-amend-unsupported", message: message}
 }
 
 // amendDiff reports what the amendment added, or nil when it added nothing. It

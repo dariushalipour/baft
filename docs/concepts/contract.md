@@ -149,7 +149,7 @@ It is sugar for a family of sibling folders that each import freely within thems
 
 A refused template is a parse error (`contract-load-error`) at the node's line. Braces that do not form a whole segment, such as `pkg{ver}`, stay literal, as before.
 
-**Tooling.** `restyle` keeps the template line verbatim and styles it as the one box Mermaid renders. `dump` refuses to amend a contract that declares templates, because amendment rewrites the file from the expanded graph and would replace each template with its instances. It reports a `template-amend-unsupported` dump error that names the nodes and edges the code needs, and writes nothing. A template contract that already passes is left alone.
+**Tooling.** `restyle` keeps the template line verbatim and styles it as the one box Mermaid renders. `dump` amends a template contract at template level and keeps the template line. An edge that one instance needs is granted to the whole family, because a contract cannot name an instance: if `storage` imports `ports`, dump adds `adapter --> ports` and reports it as `app/adapters/{adapter}/** --> app/ports/**`. Two amendments have no template form, and for those dump reports a `template-amend-unsupported` error and writes nothing: an import between two instances of one template, and edges that are acyclic folder by folder but form a cycle once they apply to every instance (`storage` imports `shared`, `shared` imports `email`). Remove the import, or move the folder that differs out of the family and give it an ordinary node.
 
 ---
 

@@ -89,7 +89,7 @@ A template stands for a family of sibling folders that may each import freely wi
 - **Diagnostics** name an instance as `<template> {<capture>=<folder>}`, e.g. `(adapter {adapter=storage}) → app/adapters/email/calls.ts (adapter {adapter=email}) — relation not allowed`.
 - **Every other rule is unchanged**, applied to the expanded nodes: specificity, `no-node`, `node-overlap`, `duplicate-node-glob` and cycles. A file-shaped node such as `app/adapters/storage/&ast;.test.ts` still beats the instance that contains it; a directory node inside an instance's folder is a `node-overlap`.
 - **Limits:** one capture per glob, written as a whole segment, after literal segments only (`contexts/{ctx}/domain/&ast;&ast;` is fine, `&ast;/{x}` is not). Braces that are not a whole segment stay literal. Not available with `namespaceMode`. Malformed templates are `contract-load-error`s.
-- **Tooling:** `restyle` styles a template as the single box it renders as. `dump` will not amend a contract that declares templates, because it rewrites the file from the expanded graph; it reports what the code needs instead.
+- **Tooling:** `restyle` styles a template as the single box it renders as. `dump` amends at template level: an edge one instance needs is added for the whole family (`adapter --> ports`). It writes nothing and reports `template-amend-unsupported` when the code needs an import between two instances, or edges that only form a cycle once they apply to every instance.
 
 ### Ignoring Files with `.baftignore`
 
