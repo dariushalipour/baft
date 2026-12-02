@@ -1690,8 +1690,124 @@ Feature: Architecture rule checking
     And 0 errors and 1 violations are reported
     And the violation is:
       """violations
+      /Users/jane/baft/sub: domain/model.go is tracked by /Users/jane/baft/sub/BAFT.md but matches no node
+      """
+
+  Scenario: A nested capsule with its own contract is held to that contract
+    Given a fresh workspace at "/Users/jane/baft" with this layout:
+      """tree
+      ├─ go.mod
+      ├─ BAFT.md
+      ├─ core/
+      │  └─ config.go
+      └─ sub/
+         ├─ go.mod
+         ├─ BAFT.md
+         ├─ app/
+         │  └─ service.go
+         └─ domain/
+            └─ model.go
+      """
+    Given file "go.mod" has content "module example.com/root"
+    Given file "BAFT.md" has content:
+      """config
+      ```mermaid
+      flowchart TD
+        core["core"]
+      ```
+      """
+    Given file "core/config.go" has content "package core"
+    Given file "sub/go.mod" has content "module example.com/sub"
+    Given file "sub/BAFT.md" has content:
+      """config
+      ```mermaid
+      flowchart TD
+        app["app"] --> domain["domain"]
+      ```
+      """
+    Given file "sub/app/service.go" has content:
+      """go
+      package app
+
+      import "example.com/sub/domain"
+      """
+    Given file "sub/domain/model.go" has content "package domain"
+    Given the check uses the "go" language adapter
+    When the check runs from "/Users/jane/baft"
+    Then 2 capsules are discovered
+    And 0 errors and 0 violations are reported
+    And 1 relation is examined
+
+  Scenario: A nested capsule without its own contract is held to the parent's
+    Given a fresh workspace at "/Users/jane/baft" with this layout:
+      """tree
+      ├─ go.mod
+      ├─ BAFT.md
+      ├─ core/
+      │  └─ config.go
+      └─ sub/
+         ├─ go.mod
+         └─ domain/
+            └─ model.go
+      """
+    Given file "go.mod" has content "module example.com/root"
+    Given file "BAFT.md" has content:
+      """config
+      ```mermaid
+      flowchart TD
+        core["core"]
+      ```
+      """
+    Given file "core/config.go" has content "package core"
+    Given file "sub/go.mod" has content "module example.com/sub"
+    Given file "sub/domain/model.go" has content "package domain"
+    Given the check uses the "go" language adapter
+    When the check runs from "/Users/jane/baft"
+    Then 2 capsules are discovered
+    And 0 errors and 1 violations are reported
+    And the violation is:
+      """violations
       /Users/jane/baft/sub: domain/model.go is tracked by /Users/jane/baft/BAFT.md but matches no node
       """
+
+  Scenario: A baftignored nested capsule with its own contract stays ignored
+    Given a fresh workspace at "/Users/jane/baft" with this layout:
+      """tree
+      ├─ go.mod
+      ├─ BAFT.md
+      ├─ .baftignore
+      ├─ core/
+      │  └─ config.go
+      └─ sub/
+         ├─ go.mod
+         ├─ BAFT.md
+         └─ domain/
+            └─ model.go
+      """
+    Given file "go.mod" has content "module example.com/root"
+    Given file "BAFT.md" has content:
+      """config
+      ```mermaid
+      flowchart TD
+        core["core"]
+      ```
+      """
+    Given file ".baftignore" has content "sub/"
+    Given file "core/config.go" has content "package core"
+    Given file "sub/go.mod" has content "module example.com/sub"
+    Given file "sub/BAFT.md" has content:
+      """config
+      ```mermaid
+      flowchart TD
+        svc["service"]
+      ```
+      """
+    Given file "sub/domain/model.go" has content "package domain"
+    Given the check uses the "go" language adapter
+    When the check runs from "/Users/jane/baft"
+    Then 1 capsule is discovered
+    And 1 file is encountered and 1 file is scanned
+    And 0 errors and 0 violations are reported
 
   Scenario: Capsule label uses absolute path for root capsule
     Given a fresh workspace at "/Users/alice/dev" with this layout:

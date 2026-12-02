@@ -100,14 +100,18 @@ func absDir(dir string) string {
 	return abs
 }
 
-// contractDirFor returns the nearest directory at or above startDir holding a
-// contract file. The climb never leaves capsuleDir: a contract outside the
-// capsule is never adopted, while one anywhere inside it — including above a
-// checked subdirectory — is. When none is found it returns startDir with false.
+// contractDirFor returns the nearest directory holding a contract file,
+// climbing from the deeper of startDir and capsuleDir up to the other. A
+// contract above both is never adopted, and a nested capsule's own contract
+// beats its ancestors'. When none is found it returns startDir with false.
 func contractDirFor(fsys port.FileSystem, startDir, capsuleDir string) (string, bool) {
 	start := absDir(startDir)
-	prefix := absDir(capsuleDir) + string(filepath.Separator)
-	for dir := start; ; dir = filepath.Dir(dir) {
+	from, top := start, absDir(capsuleDir)
+	if strings.HasPrefix(top, start+string(filepath.Separator)) {
+		from, top = top, start
+	}
+	prefix := top + string(filepath.Separator)
+	for dir := from; ; dir = filepath.Dir(dir) {
 		if _, err := fsys.Stat(filepath.Join(dir, port.ContractFile)); err == nil {
 			return dir, true
 		}
@@ -117,8 +121,8 @@ func contractDirFor(fsys port.FileSystem, startDir, capsuleDir string) (string, 
 	}
 }
 
-// FindContract returns the absolute path of the nearest contract file at or
-// above startDir, bounded by capsuleDir, or capsuleDir/BAFT.md if none exists.
+// FindContract returns the absolute path of the contract contractDirFor finds,
+// or capsuleDir/BAFT.md if none exists.
 func FindContract(fsys port.FileSystem, startDir string, capsuleDir string) string {
 	if dir, ok := contractDirFor(fsys, startDir, capsuleDir); ok {
 		return filepath.Join(dir, port.ContractFile)
@@ -126,9 +130,9 @@ func FindContract(fsys port.FileSystem, startDir string, capsuleDir string) stri
 	return filepath.Join(absDir(capsuleDir), port.ContractFile)
 }
 
-// FindOrCreateContractDir returns the directory of the nearest contract file at
-// or above startDir, bounded by capsuleDir, and whether it already exists. When
-// no contract exists it returns startDir, where one should be created.
+// FindOrCreateContractDir returns the directory of the contract contractDirFor
+// finds, and whether it already exists. When no contract exists it returns
+// startDir, where one should be created.
 func FindOrCreateContractDir(fsys port.FileSystem, startDir string, capsuleDir string) (contractDir string, exists bool) {
 	return contractDirFor(fsys, startDir, capsuleDir)
 }
